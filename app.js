@@ -91,6 +91,8 @@ async function initReplay() {
   const credit = el("p", "credit", "Built by Rochan Hanumanthu (Northeastern University). Code: ");
   const link = el("a", null, "GitHub");
   link.href = CODE_URL;
+  link.target = "_blank";
+  link.rel = "noopener";
   credit.append(link, ".");
   document.querySelector(".about").append(credit);
 
