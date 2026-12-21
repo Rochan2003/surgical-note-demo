@@ -82,9 +82,7 @@ async function init() {
 async function initReplay() {
   replay.index = await (await fetch("runs/index.json")).json();
   const machine = replay.index[0] ? replay.index[0].machine : "a laptop";
-  document.querySelector(".top p").textContent = "Laparoscopic cholecystectomy · step detector, vision-language " +
-    "writer and frame check · real runs from my laptop, replayed";
-  document.querySelector(".pill").textContent = "Replay: no models run on this page";
+  document.querySelector(".pill").textContent = "Replay of real runs · no models run here";
   document.querySelector(".seg").hidden = true;
   $("#run").textContent = "Replay the run";
   document.querySelector("#intro .muted").innerHTML = `These are saved runs of the demo on my laptop (${machine}). ` +
@@ -190,8 +188,11 @@ async function attach(id, fromLink = false) {
   $("#run").disabled = true;
   $("#intro").hidden = true;
   $("#results").hidden = true;
+  $("#working").hidden = false;
+  $("#working-text").textContent = "Starting…";
   $("#note").textContent = "";
   $("#note-status").textContent = "";
+  $("#note-status").className = "status";
   $("#checks").innerHTML = '<p class="muted">Waiting for the note…</p>';
   $("#switch").hidden = true;
   $("#timings").textContent = "";
@@ -212,19 +213,21 @@ async function poll() {
     res = await fetch(`/api/job/${job}`);
   } catch {
     $("#run").disabled = false;
+    $("#working").hidden = true;
     return showError("Lost the connection to the demo server. Is it still running?");
   }
   if (res.status === 404) {
     // an old address from before the server was restarted
     history.replaceState(null, "", location.pathname);
     $("#intro").hidden = false;
+    $("#working").hidden = true;
     $("#run").disabled = false;
     return;
   }
   const j = await res.json();
   draw(j);
   if (j.stage === "done" || j.stage === "error") $("#run").disabled = false;
-  else timer = setTimeout(poll, 400);
+  else timer = setTimeout(poll, 250);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -244,9 +247,15 @@ function draw(j) {
     document.querySelectorAll("#stages li.active").forEach((li) => (li.className = ""));
   }
   const d = j.result || j.partial;
+  // until the first results arrive, a small card says what is happening
+  $("#working").hidden = !!d || !!j.error;
+  $("#working-text").textContent = { steps: "Finding the surgical steps in the video…",
+    frames: "Picking 32 frames across the steps…" }[j.stage] || "Starting…";
   if (d && !drawn.partial) {
     $("#results").hidden = false;
-    $("#video-label").textContent = `${j.label}${d.hidden ? " · missed step simulated" : ""}`;
+    const m = /^video(\d\d)$/.exec(j.label);
+    $("#video-label").textContent = (m ? `Video ${m[1]} · held-out Cholec80` : j.label) +
+      (d.hidden ? " · clipping cut out" : "");
     if (d.cholec80 && [...$("#video").options].some((o) => o.value === j.label)) {
       setMode("cholec");
       $("#video").value = j.label;
@@ -258,12 +267,16 @@ function draw(j) {
     drawFrames(d);
     drawn.partial = true;
   }
-  const status = { steps: "", frames: "", note: "being written…", claims: "checking…", check: "checking…" };
-  $("#note-status").textContent = j.stage === "done" ? "checked against the frames" : status[j.stage] || "";
+  const status = { note: ["writing", "Writing…"], claims: ["checking", "Checking…"], check: ["checking", "Checking…"],
+    done: ["done", "✓ Checked against the frames"] }[j.stage] || ["", ""];
+  $("#note-status").className = `status ${status[0]}`;
+  $("#note-status").textContent = status[1];
   // the note shows as it is written, then the check marks its lines in place
   if (j.note && !drawn.result) {
     $("#note").textContent = j.note.replace(/\*\*|__/g, "").replace(/^#+\s*/gm, "");
     $("#note").classList.toggle("writing", j.stage === "note");
+    // follow the text while it is written
+    if (j.stage === "note") $("#note").scrollTop = $("#note").scrollHeight;
   }
   if (j.result && !drawn.result) {
     $("#note").classList.remove("writing");
@@ -287,6 +300,14 @@ function drawSwitch(j) {
     "The same video with the clipping step cut out, like a recording that missed it.";
 }
 
+function textOn(hex) {
+  // near-black or white, whichever reads better on the step colour
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (lum + 0.05) / 0.05 > 1.05 / (lum + 0.05) ? "#0f172a" : "#ffffff";
+}
+
 function drawTimeline(d) {
   const box = $("#timeline");
   box.innerHTML = "";
@@ -297,6 +318,9 @@ function drawTimeline(d) {
     seg.style.width = pct((s.end - s.start) / d.duration);
     seg.style.background = STEP_COLORS[s.phase];
     seg.title = `${s.name}  ${mmss(s.start)}–${mmss(s.end)}`;
+    const name = el("span", null, s.name);
+    name.style.color = textOn(STEP_COLORS[s.phase]);
+    seg.append(name);
     bar.append(seg);
   });
   for (const f of d.frames) {
@@ -305,6 +329,8 @@ function drawTimeline(d) {
     bar.append(t);
   }
   box.append(bar);
+  // step names only where the segment is wide enough to read them
+  bar.querySelectorAll(".tl-seg span").forEach((s) => s.parentElement.clientWidth < 70 && s.remove());
   const axis = el("div", "tl-axis");
   // as many time labels as fit the bar, about one per 70 px
   const room = Math.max(3, Math.floor(bar.getBoundingClientRect().width / 70));
@@ -358,49 +384,56 @@ function openFrame(f) {
 }
 
 function drawChecks(d) {
+  // one verdict card per checked step: the claim, the frame that decided it and its score against the cutoff
   const box = $("#checks");
   box.innerHTML = "";
-  for (const c of d.checks) {
-    const row = el("div", `checkrow ${c.verdict.replace(" ", "-")}`);
-    const icon = { removed: "✕", kept: "✓" }[c.verdict] || "–";
-    let text;
-    if (c.verdict === "removed") {
-      const where = c.places > 1 ? `, in ${c.places === 2 ? "both" : `all ${c.places}`} places the note says it` : "";
-      text = `No frame shows it (best is frame ${c.best_frame + 1} at ${c.best_score.toFixed(2)}, the cutoff is ` +
-        `${c.cutoff.toFixed(2)}), so “${c.quote}” is struck from the note${where}.`;
-    } else if (c.verdict === "kept") {
-      text = `Seen in frame ${c.best_frame + 1} (${c.best_score.toFixed(2)}, the cutoff is ${c.cutoff.toFixed(2)}), ` +
-        `so “${c.quote}” stays.`;
-    } else if (c.verdict === "not claimed") {
-      text = "The note does not claim this step, so there is nothing to check.";
-    } else {
-      text = "The claim reader gave no valid answer for this step.";
-    }
-    const body = el("div", null, el("b", null, c.step), el("p", null, text));
-    const thumb = el("div");
-    if (c.verdict === "removed" || c.verdict === "kept") {
+  d.checks.forEach((c, n) => {
+    const card = el("div", `verdict ${c.verdict.replace(" ", "-")}`);
+    card.style.animationDelay = `${n * 150}ms`;
+    const chip = { kept: "✓ Seen in the video", removed: "✕ Not in the video", "not claimed": "Not claimed" };
+    card.append(el("div", "v-top", el("b", "v-step", c.step), el("span", "chip", chip[c.verdict] || "No answer")));
+    if (c.verdict === "kept" || c.verdict === "removed") {
       const img = new Image();
       img.src = frameUrl(c.best_frame);
       img.alt = `Frame ${c.best_frame + 1}`;
       img.title = `Best frame for ${c.step}`;
       img.onclick = () => openFrame(d.frames[c.best_frame]);
-      thumb.append(img);
+      const fill = el("div", "fill");
+      fill.style.width = "0%";
+      const cut = el("div", "cut");
+      cut.style.left = pct(c.cutoff);
+      const labels = el("div", "g-labels", el("span", null, `best: frame ${c.best_frame + 1} · ${c.best_score.toFixed(2)}`),
+        el("span", null, `cutoff ${c.cutoff.toFixed(2)}`));
+      const where = c.places > 1 ? ` in ${c.places === 2 ? "both" : `all ${c.places}`} places the note says it` : "";
+      card.append(el("p", "v-quote", `“${c.quote}”`),
+        el("div", "v-evidence", img, el("div", null, el("div", "gauge", fill, cut), labels)),
+        el("p", "v-note", c.verdict === "kept" ? "A frame shows this step, so the line stays in the note." :
+          `No frame shows this step, so it is struck from the note${where}.`));
+      // the bar grows to the score once the card is on the page
+      requestAnimationFrame(() => requestAnimationFrame(() => (fill.style.width = pct(c.best_score))));
+    } else {
+      card.append(el("p", "v-note", c.verdict === "not claimed" ? "The note does not claim this step, so there is " +
+        "nothing to check." : "The claim reader gave no valid answer for this step."));
     }
-    row.append(el("span", "icon", icon), body, thumb);
-    box.append(row);
-  }
+    box.append(card);
+  });
+  // the note again, with the checked lines marked in place
   const pre = $("#note");
   pre.innerHTML = "";
   for (const part of d.marked) {
     if (part.check === undefined) {
       pre.append(document.createTextNode(part.text));
-    } else {
-      const c = d.checks[part.check];
-      const span = el(c.verdict === "removed" ? "del" : "mark", `q ${c.verdict}`, part.text);
-      span.title = c.verdict === "removed" ? "No frame shows this step" : `Seen in frame ${c.best_frame + 1}`;
-      pre.append(span);
+      continue;
     }
+    const c = d.checks[part.check];
+    const removed = c.verdict === "removed";
+    pre.append(el(removed ? "del" : "mark", `q ${c.verdict}`, part.text),
+      el("span", `qtag ${c.verdict}`, removed ? "✕ not in the video" : `✓ seen in frame ${c.best_frame + 1}`));
   }
+  // bring the first struck line into view inside the note (with nothing struck the note stays at the top)
+  const first = pre.querySelector("del.q");
+  pre.scrollTop = first ? first.getBoundingClientRect().top - pre.getBoundingClientRect().top + pre.scrollTop -
+    pre.clientHeight / 3 : 0;
 }
 
 function drawTimings(d) {

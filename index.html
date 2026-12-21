@@ -7,103 +7,151 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-mode="replay">
-<header class="top">
-  <div>
+<header class="hero">
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <defs><linearGradient id="mark-g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#5aa2ff"/><stop offset="1" stop-color="#19c2a0"/></linearGradient></defs>
+          <rect x="2" y="2" width="28" height="28" rx="8" fill="url(#mark-g)"/>
+          <path d="M9 11h14M9 16h9M9 21h5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M17.5 21l2.6 2.6 4.6-5.2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"
+                stroke-linejoin="round"/>
+        </svg>
+        <span>Grounded operative notes</span>
+      </div>
+      <span class="pill">Nothing leaves this computer</span>
+    </div>
     <h1>Operative notes from surgical video, checked against the frames</h1>
-    <p>Laparoscopic cholecystectomy &middot; step detector, vision-language writer and frame check, all running on this laptop</p>
+    <p class="lede">Give it a laparoscopic cholecystectomy video. It finds the surgical steps, writes the operative
+      note and then checks every step the note claims against the video itself.</p>
+    <div class="stats">
+      <div class="stat"><div class="num">29<span>/30</span></div>
+        <p>notes still said clipping was done after it was cut from the video and the timeline</p></div>
+      <div class="stat"><div class="num">55<span>/59</span></div>
+        <p>false clipping claims removed by checking each claim against the frames</p></div>
+      <div class="stat"><div class="num">0<span>/44</span></div>
+        <p>correct notes broken by that frame check</p></div>
+    </div>
   </div>
-  <span class="pill">Nothing leaves this computer</span>
 </header>
 
-<div class="layout">
-  <aside class="side">
-    <section class="card">
-      <h2>Video</h2>
-      <div class="seg" role="tablist">
-        <button id="tab-cholec" class="on" role="tab">Held-out Cholec80</button>
-        <button id="tab-upload" role="tab">Upload</button>
-      </div>
-      <div id="cholec-box">
-        <select id="video" aria-label="Cholec80 video"></select>
-        <p class="hint">Videos 41&ndash;80 were never used to train the detector.</p>
-      </div>
-      <div id="upload-box" hidden>
-        <label class="drop" for="file"><span id="file-name">Choose a laparoscopic cholecystectomy video</span></label>
-        <input type="file" id="file" accept="video/*" hidden>
-        <p id="upload-status" class="hint">A whole operation is fine: a 27-minute video took about 2 minutes here.</p>
+<main class="wrap main">
+  <section class="card console">
+    <div class="console-row">
+      <div class="source">
+        <div class="seg" role="tablist">
+          <button id="tab-cholec" class="on" role="tab">Held-out Cholec80</button>
+          <button id="tab-upload" role="tab">Upload a video</button>
+        </div>
+        <div id="cholec-box" class="picker">
+          <select id="video" aria-label="Cholec80 video"></select>
+          <p class="hint">Videos 41&ndash;80, never used to train the detector</p>
+        </div>
+        <div id="upload-box" class="picker" hidden>
+          <label class="drop" for="file"><span id="file-name">Choose a laparoscopic cholecystectomy video</span></label>
+          <input type="file" id="file" accept="video/*" hidden>
+          <p id="upload-status" class="hint">A whole operation is fine: a 27-minute video took about 2 minutes here.</p>
+        </div>
       </div>
       <button id="run" class="primary">Write the note</button>
-      <p id="error" class="error" hidden></p>
+    </div>
+    <p id="error" class="error" hidden></p>
+    <div class="pipeline">
+      <ol id="stages" class="stepper">
+        <li data-stage="steps"><i></i><span>Find the steps</span></li>
+        <li data-stage="frames"><i></i><span>Pick 32 frames</span></li>
+        <li data-stage="note"><i></i><span>Write the note</span></li>
+        <li data-stage="claims"><i></i><span>Read the claims</span></li>
+        <li data-stage="check"><i></i><span>Check the frames</span></li>
+      </ol>
+      <span id="elapsed" class="elapsed"></span>
+    </div>
+  </section>
+
+  <section id="working" class="card working" hidden>
+    <span class="spinner" aria-hidden="true"></span><span id="working-text">Starting&hellip;</span>
+  </section>
+
+  <section id="intro" class="card intro">
+    <h2>How it works</h2>
+    <div class="flow">
+      <div class="node">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/>
+          <path d="M10.5 9.5v5l4-2.5z" fill="currentColor" stroke="none"/></svg>
+        <b>Video</b><span>A laparoscopic cholecystectomy recording, from start to end</span>
+      </div>
+      <div class="node">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+             aria-hidden="true"><path d="M4 7h7M14 7h6M4 12h4M11 12h9M4 17h10M17 17h3"/></svg>
+        <b>Find the steps</b><span>A step detector, right on 90.5% of seconds across 40 held-out videos</span>
+      </div>
+      <div class="node">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"
+             aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="13" width="7" height="7" rx="1.5"/><rect x="14" y="13" width="7" height="7" rx="1.5"/></svg>
+        <b>Pick 32 frames</b><span>Spread across the steps it found</span>
+      </div>
+      <div class="node">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg>
+        <b>Write the note</b><span>Qwen2.5-VL-7B, a general model that was never trained on surgery</span>
+      </div>
+      <div class="node">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/>
+          <path d="M9 12l2 2 4-4"/></svg>
+        <b>Check the frames</b><span>Every step the note claims has to show up in a frame, or it is struck</span>
+      </div>
+    </div>
+    <p class="muted">Pick a video and press <b>Write the note</b>. Once it is done, a link under the frame check shows
+      what happens when the recording missed a step.</p>
+  </section>
+
+  <div id="results" hidden>
+    <section class="card">
+      <div class="card-head"><h2>Steps found in the video</h2><span id="video-label" class="tag"></span></div>
+      <div id="timeline" class="timeline"></div>
+      <div id="legend" class="legend"></div>
+      <p id="tl-caption" class="caption"></p>
     </section>
+
+    <div class="two">
+      <section class="card doc">
+        <div class="doc-head">
+          <div><div class="eyebrow">Operative note</div><div class="doc-sub">Written from 32 frames and the steps found</div></div>
+          <span id="note-status" class="status"></span>
+        </div>
+        <pre id="note" class="note"></pre>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>Frame check</h2></div>
+        <p class="hint">The steps the frame model can check, clipping and the specimen bag, are looked for in the 32
+          frames. A claim that no frame shows is struck from the note.</p>
+        <div id="checks" class="checks"><p class="muted">Waiting for the note&hellip;</p></div>
+        <div id="switch" class="switch" hidden>
+          <a href="#" id="switch-run">See the check catch a step the recording missed &rarr;</a>
+          <p id="switch-hint" class="hint"></p>
+        </div>
+      </section>
+    </div>
 
     <section class="card">
-      <h2>Progress <span id="elapsed" class="muted"></span></h2>
-      <ol id="stages" class="stages">
-        <li data-stage="steps">Find the surgical steps</li>
-        <li data-stage="frames">Pick 32 frames across the steps</li>
-        <li data-stage="note">Write the note</li>
-        <li data-stage="claims">Read which steps the note claims</li>
-        <li data-stage="check">Check those steps against the frames</li>
-      </ol>
+      <div class="card-head"><h2>The 32 frames the model looked at</h2></div>
+      <div id="frames" class="frames"></div>
     </section>
+    <p id="timings" class="timings"></p>
+  </div>
+</main>
 
-    <section class="card about">
-      <h2>How it works</h2>
-      <p><b>Detector.</b> A LoViT-style temporal model on ResNet-50 features, trained on Cholec80 videos 1&ndash;32.</p>
-      <p><b>Writer.</b> Qwen2.5-VL-7B (4-bit), a general model that was never trained on surgery.</p>
-      <p><b>Claims.</b> Llama 3.1 8B reads which steps the note says were done.</p>
-      <p><b>Frame check.</b> The detector's frame model scores the frames the writer saw. A step claim stays only if
-        some frame passes a cutoff picked on validation videos 33&ndash;40. Checked steps: clipping and packaging.</p>
-      <p class="credit">Videos: Cholec80 (CAMMA, University of Strasbourg), CC BY-NC-SA 4.0.</p>
-    </section>
-  </aside>
-
-  <main class="main">
-    <section id="intro" class="card intro">
-      <h2>From surgical video to a checked operative note</h2>
-      <p>Give it a laparoscopic cholecystectomy video and it finds the surgical steps, writes the operative note from
-        32 frames and those steps, and then checks the steps the note claims against the frames.</p>
-      <p>The check is there because in my study the model writing the note mostly followed its textbook memory of the
-        operation. With the clipping step cut out of the video and the timeline, the note still said the cystic duct
-        was clipped in <b>29 of 30</b> videos. Checking each claim against the frames removed <b>55 of 59</b> of these
-        false clipping claims and broke <b>none of the 44</b> right notes.</p>
-      <p class="muted">Pick a video on the left and press <b>Write the note</b>. Once it is done, a link under the frame
-        check shows what happens when the recording missed a step.</p>
-    </section>
-
-    <div id="results" hidden>
-      <section class="card">
-        <h2><span class="num">1</span> Steps found in the video <span id="video-label" class="muted"></span></h2>
-        <div id="timeline" class="timeline"></div>
-        <div id="legend" class="legend"></div>
-        <p id="tl-caption" class="caption"></p>
-      </section>
-
-      <div class="two">
-        <section class="card">
-          <h2><span class="num">2</span> Operative note <span id="note-status" class="muted"></span></h2>
-          <pre id="note" class="note"></pre>
-        </section>
-        <section class="card">
-          <h2><span class="num">3</span> Frame check</h2>
-          <p class="hint">The steps the frame model can check (clipping and the specimen bag) are looked for in the 32
-            frames. A claim that no frame shows is struck from the note.</p>
-          <div id="checks" class="checks"><p class="muted">Waiting for the note&hellip;</p></div>
-          <div id="switch" class="switch" hidden>
-            <a href="#" id="switch-run">See the check catch a step the recording missed &rarr;</a>
-            <p id="switch-hint" class="hint"></p>
-          </div>
-        </section>
-      </div>
-
-      <section class="card">
-        <h2><span class="num">4</span> The 32 frames the model looked at</h2>
-        <div id="frames" class="frames"></div>
-      </section>
-      <p id="timings" class="timings"></p>
-    </div>
-  </main>
-</div>
+<footer class="foot">
+  <div class="wrap about">
+    <p>Videos: Cholec80 (CAMMA, University of Strasbourg), CC BY-NC-SA 4.0. A research prototype on public data, not for
+      clinical use.</p>
+  </div>
+</footer>
 
 <div id="lightbox" hidden>
   <figure><img id="lightbox-img" alt=""><figcaption id="lightbox-cap"></figcaption></figure>
