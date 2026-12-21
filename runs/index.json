@@ -1,0 +1,50 @@
+[
+ {
+  "key": "video42-normal",
+  "label": "video42",
+  "cut": false,
+  "machine": "Apple M5, 16 GB",
+  "run": "d19ce459",
+  "seconds": 88
+ },
+ {
+  "key": "video42-cut",
+  "label": "video42",
+  "cut": true,
+  "machine": "Apple M5, 16 GB",
+  "run": "73fe1ff0",
+  "seconds": 81
+ },
+ {
+  "key": "video74-normal",
+  "label": "video74",
+  "cut": false,
+  "machine": "Apple M5, 16 GB",
+  "run": "bcd7db4e",
+  "seconds": 106
+ },
+ {
+  "key": "video74-cut",
+  "label": "video74",
+  "cut": true,
+  "machine": "Apple M5, 16 GB",
+  "run": "0cbc8f5f",
+  "seconds": 134
+ },
+ {
+  "key": "video80-normal",
+  "label": "video80",
+  "cut": false,
+  "machine": "Apple M5, 16 GB",
+  "run": "cbc4d49d",
+  "seconds": 81
+ },
+ {
+  "key": "video80-cut",
+  "label": "video80",
+  "cut": true,
+  "machine": "Apple M5, 16 GB",
+  "run": "873c85e6",
+  "seconds": 77
+ }
+]
