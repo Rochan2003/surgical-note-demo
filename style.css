@@ -62,6 +62,82 @@ a { color: var(--blue); }
 .stat .num span { margin-left: 2px; font-size: 20px; font-weight: 600; color: rgba(255, 255, 255, 0.55); }
 .stat p { margin: 8px 0 0; font-size: 13.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.72); }
 
+/* replay page only: the walkthrough video and the two links beside the headline */
+body:not([data-mode="replay"]) .replay-only { display: none !important; }
+[data-mode="replay"] .hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
+  gap: 48px;
+  align-items: center;
+  margin-top: 36px;
+}
+[data-mode="replay"] .hero h1 { margin-top: 0; }
+[data-mode="replay"] .stats { max-width: none; margin-top: 36px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn-light { background: #fff; color: var(--navy); }
+.btn-light:hover { background: #e6edfb; }
+.btn-ghost { border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.06); color: #fff; }
+.btn-ghost:hover { border-color: rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.12); }
+.video {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  background: #000;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.video { cursor: pointer; }
+.video img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s, filter 0.4s; }
+.video:hover img { transform: scale(1.02); filter: brightness(1.1); }
+.video .play {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px 7px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+.video .play i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--blue); }
+.video .play svg { width: 14px; height: 14px; margin-left: 2px; fill: #fff; }
+.video iframe { display: block; width: 100%; height: 100%; border: 0; }
+.media-note { margin: 10px 2px 0; font-size: 12.5px; color: rgba(255, 255, 255, 0.6); }
+.media-note a { color: rgba(255, 255, 255, 0.85); }
+.btn:focus-visible, .video:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+#try { scroll-margin-top: 16px; }
+.primary.nudge { animation: nudge 1.6s ease-out; }
+@keyframes nudge {
+  0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); }
+  70% { box-shadow: 0 0 0 14px rgba(37, 99, 235, 0); }
+  100% { box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28); }
+}
+
 /* cards */
 .main { display: grid; gap: 18px; margin-top: -54px; padding-bottom: 40px; }
 .card { padding: 20px 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
@@ -285,6 +361,8 @@ select:focus { outline: 2px solid var(--blue-soft); border-color: var(--blue); }
 #lightbox figcaption { margin-top: 10px; color: #e2e8f0; font-size: 13.5px; text-align: center; }
 
 @media (max-width: 1100px) {
+  [data-mode="replay"] .hero-grid { grid-template-columns: 1fr; gap: 26px; }
+  .hero-media { max-width: 640px; }
   .two { grid-template-columns: 1fr; }
   .frames { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .flow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -296,7 +374,11 @@ select:focus { outline: 2px solid var(--blue-soft); border-color: var(--blue); }
   .hero { padding: 16px 0 70px; }
   .topbar { flex-wrap: wrap; }
   .hero h1 { margin-top: 26px; font-size: 27px; }
+  [data-mode="replay"] .hero-grid { margin-top: 26px; gap: 22px; }
   .lede { font-size: 15.5px; }
+  .actions { margin-top: 20px; }
+  .actions .btn { flex: 1 1 auto; justify-content: center; }
+  .video .play { left: 10px; bottom: 10px; font-size: 13px; }
   .stats { grid-template-columns: 1fr; gap: 10px; }
   .stat { display: flex; align-items: center; gap: 14px; padding: 12px 14px; }
   .stat .num { flex: none; font-size: 30px; }

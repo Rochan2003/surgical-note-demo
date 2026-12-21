@@ -93,6 +93,25 @@ async function initReplay() {
   link.href = CODE_URL;
   credit.append(link, ".");
   document.querySelector(".about").append(credit);
+
+  // the walkthrough only loads from YouTube once it is clicked
+  const video = $("#walkthrough");
+  video.onclick = () => {
+    const player = el("iframe");
+    player.src = `https://www.youtube-nocookie.com/embed/${video.dataset.yt}?autoplay=1&rel=0&playsinline=1`;
+    player.title = "Walkthrough video";
+    player.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    player.referrerPolicy = "strict-origin-when-cross-origin";
+    video.replaceWith(el("div", "video", player));
+  };
+  $("#try-it").onclick = (e) => {
+    e.preventDefault();
+    $("#try").scrollIntoView({ behavior: "smooth", block: "start" });
+    const button = $("#run");
+    button.classList.remove("nudge");
+    void button.offsetWidth; // restarts the pulse if it is clicked twice
+    button.classList.add("nudge");
+  };
   return [...new Set(replay.index.map((r) => r.label))];
 }
 
